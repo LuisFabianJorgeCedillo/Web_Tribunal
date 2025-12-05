@@ -88,11 +88,14 @@ Usuario → Express → src/1_db.js → sqlite3 (driver) → tribunal.db
 
 #### **2. SMS - Vonage (Nexmo) SDK v3.25.1**
 - **Propósito:** Envío de mensajes de texto
-- **Plan:** Gratuito con créditos iniciales
+- **Plan:** $2 USD gratis al registrarse (~250 SMS)
 - **Características:**
-  * Cobertura global
+  * Cobertura global (incluye Bolivia: Entel, Tigo, Viva)
   * Remitente: "Tribunal Dptal"
-  * Sin confirmación de entrega (plan free)
+  * ✅ **Tracking de estados con webhooks**
+  * Delivery receipts (confirmación de entrega)
+  * Detecta celular encendido/apagado en tiempo real
+  * Estados: delivered (✅), buffered (⏳), expired (❌), failed (❌)
 
 #### **3. Email - Nodemailer v7.0.11 + Gmail SMTP**
 - **Propósito:** Envío de correos electrónicos
@@ -117,6 +120,10 @@ Usuario → Express → src/1_db.js → sqlite3 (driver) → tribunal.db
 Web_Tribunal/
 │
 ├── 📄 00_GUIA_ESTRUCTURA.md         # Esta guía (documentación general)
+├── 📄 15_TRACKING_SMS_VONAGE.md     # ⭐ Guía completa tracking SMS con webhooks
+├── 📄 16_RESUMEN_CAMBIOS_v2.md      # ⭐ Resumen de cambios implementados
+├── 📄 INDICE_DOCUMENTACION.md        # ⭐ Índice maestro de toda la documentación
+├── 📄 DEPLOY_RENDER.md               # Guía de despliegue en Render.com
 ├── 📄 README.md                      # Documentación técnica completa
 ├── 📄 package.json                   # Configuración y dependencias del proyecto
 ├── 📄 package-lock.json              # Versiones exactas bloqueadas
@@ -144,6 +151,7 @@ Web_Tribunal/
 │   ├── 09_GUIA_TWILIO_SMS.md         # Guía de Twilio (alternativa)
 │   ├── 10_RESUMEN_SMS.md             # Resumen implementación SMS
 │   ├── 11_PRUEBAS_SMS.md             # Casos de prueba SMS
+│   ├── 12_INTEGRACION_N8N_SMS.md     # Integración n8n
 │   ├── 13_VALIDACION_EMAIL.md        # Validación de emails
 │   └── 14_RESUMEN_NOTIFICACIONES_DUAL.md  # Sistema triple canal
 │
@@ -159,8 +167,11 @@ Web_Tribunal/
 │   ├── uploads/                      # Documentos PDF subidos
 │   └── 05_README_ArchivosEstaticos.md
 │
-├── 📂 scripts_utilidad/              # 🛠️ Scripts de mantenimiento
-│   └── 06_README_ScriptsUtilidad.md  # Documentación de scripts
+├── 📂 scripts_utilidad/              # 🛠️ Scripts de mantenimiento y testing
+│   ├── 06_README_ScriptsUtilidad.md  # Documentación de scripts
+│   ├── 16_test_gmail.js              # ⭐ Script de prueba Gmail
+│   ├── 17_test_sms.js                # ⭐ Script de prueba SMS
+│   └── 18_diagnostico_sms.js         # ⭐ Diagnóstico completo SMS interactivo
 │
 ├── 📂 web_js/                        # 📜 Referencias JavaScript
 │   └── 07_README_JavaScript.md       # Documentación JS frontend

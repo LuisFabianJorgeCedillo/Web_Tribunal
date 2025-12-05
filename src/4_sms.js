@@ -92,11 +92,12 @@ async function enviarSMS(celular, mensaje) {
       ? mensaje.substring(0, 1597) + '...' 
       : mensaje;
 
-    // Enviar SMS usando Vonage SDK
+    // Enviar SMS usando Vonage SDK con solicitud de delivery receipt
     const result = await vonageClient.sms.send({
       to: formatoInternacional.replace('+', ''),
       from: VONAGE_FROM,
-      text: mensajeRecortado
+      text: mensajeRecortado,
+      'status-report-req': 1  // ✅ Solicitar reporte de entrega
     });
 
     const message = result.messages[0];

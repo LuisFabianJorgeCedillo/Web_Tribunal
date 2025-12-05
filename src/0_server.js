@@ -906,16 +906,18 @@ app.post('/webhook/notificacion-no-encontrada', express.json(), async (req, res)
 });
 
 // Webhook para recibir estado de entrega de SMS (Vonage)
-app.post('/webhook/sms-status', express.json(), async (req, res) => {
+// Soporta GET y POST
+const procesarWebhookSMS = async (datos) => {
   try {
-    console.log('📨 Webhook SMS recibido:', req.body);
+    console.log('📨 Webhook SMS recibido:', datos);
     
-    const { status, 'message-id': messageId, to, 'err-code': errorCode } = req.body;
+    const { status, 'message-id': messageId, to, 'err-code': errorCode, msisdn } = datos;
+    const numeroDestino = to || msisdn;
     
     // Buscar el mensaje en la base de datos por messageId
     const mensajes = await new Promise((resolve, reject) => {
       db.db.all(
-        'SELECT * FROM mensajes_estado WHERE message_id = ? AND tipo = "sms"',
+        'SELECT * FROM mensajes_estado WHERE mensaje_id = ? AND tipo = "sms"',
         [messageId],
         (err, rows) => {
           if (err) reject(err);
@@ -933,25 +935,44 @@ app.post('/webhook/sms-status', express.json(), async (req, res) => {
       
       if (status === 'delivered') {
         nuevoEstado = 'entregado';
-        console.log(`✅ SMS ${messageId} entregado a ${to}`);
-      } else if (status === 'accepted' || status === 'buffered') {
+        errorTexto = '✅ Celular ENCENDIDO - Mensaje entregado';
+        console.log(`✅ SMS ${messageId} entregado a ${numeroDestino} - CELULAR ENCENDIDO`);
+      } else if (status === 'buffered') {
         nuevoEstado = 'enviando';
-        console.log(`⏳ SMS ${messageId} en tránsito a ${to}`);
-      } else if (status === 'failed' || status === 'expired' || status === 'rejected') {
+        errorTexto = '⏳ Celular APAGADO o sin señal - En cola de espera';
+        console.log(`📴 SMS ${messageId} a ${numeroDestino} - CELULAR APAGADO (en cola)`);
+      } else if (status === 'accepted') {
+        nuevoEstado = 'enviando';
+        errorTexto = '📤 SMS aceptado por operadora';
+        console.log(`⏳ SMS ${messageId} en tránsito a ${numeroDestino}`);
+      } else if (status === 'expired') {
         nuevoEstado = 'error';
-        errorTexto = `Error: ${status} (código: ${errorCode})`;
+        errorTexto = '❌ Celular APAGADO por más de 48 horas - Mensaje expirado';
+        console.log(`❌ SMS ${messageId} expiró - CELULAR APAGADO >48h`);
+      } else if (status === 'failed' || status === 'rejected') {
+        nuevoEstado = 'error';
+        errorTexto = `❌ Error: ${status} (código: ${errorCode || 'N/A'})`;
         console.log(`❌ SMS ${messageId} falló: ${status}`);
       }
       
       // Actualizar estado en la base de datos
       await db.actualizarEstadoMensaje(mensaje.id, nuevoEstado, errorTexto);
+    } else {
+      console.log(`⚠️ No se encontró mensaje con ID: ${messageId}`);
     }
-    
-    res.status(200).send('OK');
   } catch (error) {
     console.error('❌ Error procesando webhook SMS:', error);
-    res.status(200).send('OK'); // Responder OK de todos modos para no reenvío
   }
+};
+
+app.post('/webhook/sms-status', express.json(), async (req, res) => {
+  await procesarWebhookSMS(req.body);
+  res.status(200).send('OK');
+});
+
+app.get('/webhook/sms-status', async (req, res) => {
+  await procesarWebhookSMS(req.query);
+  res.status(200).send('OK');
 });
 
 // Logout
