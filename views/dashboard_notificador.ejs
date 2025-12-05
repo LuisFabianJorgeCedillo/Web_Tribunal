@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Notificador - Web Tribunal</title>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Estilos personalizados -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-tribunal shadow-sm">
+    <div class="container-fluid">
+      <a class="navbar-brand d-flex align-items-center" href="/dashboard">
+        <img src="/images/LogoEncabezado.png" alt="Tribunal" class="navbar-logo me-2">
+      </a>
+      
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="nav-link active" href="/dashboard">
+              <i class="fas fa-home me-1"></i>Inicio
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+              <i class="fas fa-user-circle me-1"></i><%= usuario.nombre %> 
+              <span class="badge bg-light text-primary ms-1">Notificador</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><span class="dropdown-item-text"><small class="text-muted"><%= usuario.correo %></small></span></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <a class="dropdown-item text-danger" href="/logout">
+                  <i class="fas fa-sign-out-alt me-2"></i>Cerrar sesión
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+  <div class="container-fluid mt-4 px-4">
+
+    <!-- Alertas de resultados de envío -->
+    
+    <!-- Alerta de resultado de WhatsApp -->
+    <% if (typeof whatsappResult !== 'undefined' && whatsappResult) { %>
+      <div class="alert alert-<%= whatsappResult.success ? 'success' : 'warning' %> alert-dismissible fade show" role="alert">
+        <h5 class="alert-heading">
+          <i class="fas fa-<%= whatsappResult.success ? 'check-circle' : 'exclamation-triangle' %> me-2"></i>
+          📱 Resultado del envío de WhatsApp
+        </h5>
+        <p class="mb-2">
+          <strong>Mensajes enviados:</strong> <%= whatsappResult.exitosos %>/<%= whatsappResult.total %>
+        </p>
+        
+        <% if (whatsappResult.numerosInvalidos && whatsappResult.numerosInvalidos.length > 0) { %>
+          <hr>
+          <p class="mb-2"><strong>⚠️ Números NO encontrados en WhatsApp:</strong></p>
+          <ul class="mb-0">
+            <% whatsappResult.numerosInvalidos.forEach(num => { %>
+              <li>
+                <strong><%= num.phoneNumber %></strong>: <%= num.error %>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+        
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <!-- Alerta de resultado de SMS -->
+    <% if (typeof smsResult !== 'undefined' && smsResult) { %>
+      <div class="alert alert-<%= smsResult.success ? 'success' : 'warning' %> alert-dismissible fade show" role="alert">
+        <h5 class="alert-heading">
+          <i class="fas fa-<%= smsResult.success ? 'check-circle' : 'exclamation-circle' %> me-2"></i>
+          📲 Resultado del envío de SMS
+        </h5>
+        
+        <% if (smsResult.success) { %>
+          <p class="mb-2">
+            <strong>✅ SMS enviado correctamente</strong>
+          </p>
+          <p class="mb-2">
+            <strong>Mensajes enviados:</strong> <%= smsResult.exitosos %>/<%= smsResult.total %>
+          </p>
+          <% if (smsResult.costoTotal > 0) { %>
+            <p class="mb-0">
+              <small>Costo: $<%= smsResult.costoTotal.toFixed(4) %> USD</small>
+            </p>
+          <% } %>
+        <% } else { %>
+          <p class="mb-2">
+            <strong>⚠️ Error al enviar SMS</strong>
+          </p>
+        <% } %>
+        
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <!-- Estadísticas rápidas -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm bg-primary text-white">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="mb-1 opacity-75">Mis Notificaciones Hoy</h6>
+                <h2 class="mb-0 fw-bold"><%= estadisticas.total %></h2>
+              </div>
+              <i class="fas fa-clipboard-list fa-3x opacity-50"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm bg-success text-white">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="mb-1 opacity-75">Notificadas</h6>
+                <h2 class="mb-0 fw-bold"><%= estadisticas.notificadas %></h2>
+              </div>
+              <i class="fas fa-check-circle fa-3x opacity-50"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm bg-warning text-white">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="mb-1 opacity-75">No Encontradas</h6>
+                <h2 class="mb-0 fw-bold"><%= estadisticas.no_encontradas %></h2>
+              </div>
+              <i class="fas fa-user-times fa-3x opacity-50"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de notificaciones registradas hoy -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">
+                <i class="fas fa-bell me-2 text-success"></i>Mis Notificaciones de Hoy
+              </h5>
+              <div id="auto-verificacion-status" class="text-muted small">
+                <i class="fas fa-sync-alt fa-spin me-1"></i>Verificando estados...
+              </div>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Hora</th>
+                    <th>Caso #</th>
+                    <th>Nombre</th>
+                    <th>Estado</th>
+                    <th>WhatsApp</th>
+                    <th>SMS</th>
+                    <th>Email</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (notificacionesHoy.length === 0) { %>
+                    <tr>
+                      <td colspan="8" class="text-center py-4 text-muted">
+                        <i class="fas fa-bell-slash fa-3x mb-3 d-block"></i>
+                        No has registrado notificaciones hoy
+                      </td>
+                    </tr>
+                  <% } else { %>
+                    <% notificacionesHoy.filter(n => n.notificador_id === usuario.id).forEach(notif => { %>
+                      <tr>
+                        <td><%= notif.hora %></td>
+                        <td><strong><%= notif.numero_caso %></strong></td>
+                        <td><%= notif.nombre_completo %></td>
+                        <td>
+                          <% if (notif.persona_encontrada === 'si') { %>
+                            <span class="badge bg-success">
+                              <i class="fas fa-user-check me-1"></i>Encontrada
+                            </span>
+                          <% } else { %>
+                            <span class="badge bg-warning text-dark">
+                              <i class="fas fa-user-times me-1"></i>No Encontrada
+                            </span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <% if (notif.estados_whatsapp && notif.estados_whatsapp.length > 0) { %>
+                            <% const whatsappEstado = notif.estados_whatsapp[0]; %>
+                            
+                            <div class="d-flex align-items-center gap-2" id="whatsapp-status-<%= notif.id %>">
+                              <div>
+                                <% if (whatsappEstado.estado === 'leido') { %>
+                                  <span class="badge bg-primary" title="El destinatario vio el mensaje">
+                                    <i class="fab fa-whatsapp me-1"></i>🔵 Leído ✓✓
+                                  </span>
+                                <% } else if (whatsappEstado.estado === 'entregado') { %>
+                                  <span class="badge bg-success" title="Mensaje entregado - El destinatario tiene megas">
+                                    <i class="fab fa-whatsapp me-1"></i>🟢 Entregado ✓
+                                  </span>
+                                <% } else if (whatsappEstado.estado === 'enviado') { %>
+                                  <span class="badge bg-warning text-dark" title="Enviado pero sin confirmar entrega - Puede que no tenga megas">
+                                    <i class="fab fa-whatsapp me-1"></i>🟡 Sin megas
+                                  </span>
+                                <% } else if (whatsappEstado.estado === 'sin_confirmar') { %>
+                                  <span class="badge bg-secondary" title="Aún no se ha verificado el estado">
+                                    <i class="fab fa-whatsapp me-1"></i>🔴 Sin confirmar
+                                  </span>
+                                <% } else { %>
+                                  <span class="badge bg-danger" title="Error al enviar">
+                                    <i class="fab fa-whatsapp me-1"></i>Error
+                                  </span>
+                                <% } %>
+                              </div>
+                              
+                              <% if (whatsappEstado.estado !== 'leido') { %>
+                                <div class="btn-group" role="group">
+                                  <button class="btn btn-sm btn-outline-success" 
+                                          onclick="marcarComoEntregado(<%= notif.id %>)"
+                                          title="Marcar como entregado">
+                                    ✓
+                                  </button>
+                                  <button class="btn btn-sm btn-outline-primary" 
+                                          onclick="marcarComoLeido(<%= notif.id %>)"
+                                          title="Marcar como leído">
+                                    ✓✓
+                                  </button>
+                                </div>
+                              <% } %>
+                            </div>
+                          <% } else if (notif.celular1 || notif.celular2) { %>
+                            <span class="badge bg-secondary">
+                              <i class="fab fa-whatsapp me-1"></i>Sin estado
+                            </span>
+                          <% } else { %>
+                            <span class="text-muted">-</span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <% if (notif.estados_sms && notif.estados_sms.length > 0) { %>
+                            <% const smsEstado = notif.estados_sms[0]; %>
+                            <% if (smsEstado.estado === 'entregado') { %>
+                              <span class="badge bg-success">
+                                <i class="fas fa-sms me-1"></i>Entregado
+                              </span>
+                            <% } else { %>
+                              <span class="badge bg-danger">
+                                <i class="fas fa-sms me-1"></i>Error
+                              </span>
+                            <% } %>
+                          <% } else if (notif.celular) { %>
+                            <span class="badge bg-secondary">
+                              <i class="fas fa-sms me-1"></i>Sin estado
+                            </span>
+                          <% } else { %>
+                            <span class="text-muted">-</span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <% if (notif.estados_mensajes && notif.estados_mensajes.some(e => e.tipo === 'email')) { %>
+                            <% const emailEstado = notif.estados_mensajes.find(e => e.tipo === 'email'); %>
+                            
+                            <div class="d-flex align-items-center gap-2" id="email-status-<%= notif.id %>">
+                              <div>
+                                <% if (emailEstado.estado === 'leido') { %>
+                                  <span class="badge bg-primary" title="Confirmación de lectura recibida">
+                                    <i class="fas fa-envelope me-1"></i>🔵 Leído ✓✓
+                                  </span>
+                                <% } else if (emailEstado.estado === 'entregado') { %>
+                                  <span class="badge bg-success" title="Email enviado (confirmación de lectura solicitada)">
+                                    <i class="fas fa-envelope me-1"></i>🟢 Enviado
+                                  </span>
+                                <% } else { %>
+                                  <span class="badge bg-danger" title="Error al enviar">
+                                    <i class="fas fa-envelope me-1"></i>Error
+                                  </span>
+                                <% } %>
+                              </div>
+                              
+                              <% if (emailEstado.estado === 'entregado') { %>
+                                <button class="btn btn-sm btn-outline-primary" 
+                                        onclick="marcarEmailComoLeido(<%= notif.id %>)"
+                                        title="Marcar como leído">
+                                  ✓✓
+                                </button>
+                              <% } %>
+                            </div>
+                          <% } else if (notif.email) { %>
+                            <span class="badge bg-secondary">
+                              <i class="fas fa-envelope me-1"></i>Sin estado
+                            </span>
+                          <% } else { %>
+                            <span class="text-muted">-</span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <div class="btn-group" role="group">
+                            <button class="btn btn-sm btn-warning" onclick="editarNotificacion(<%= notif.id %>, '<%= notif.numero_caso %>', '<%= notif.nombre_completo %>', '<%= notif.persona_encontrada %>', '<%= notif.celular1 || '' %>', '<%= notif.celular2 || '' %>', '<%= notif.celular || '' %>', '<%= notif.email || '' %>', '<%= notif.observaciones || '' %>', '<%= notif.motivo_ausencia || '' %>')" data-bs-toggle="modal" data-bs-target="#editarNotificacionModal">
+                              <i class="fas fa-edit"></i> Editar
+                            </button>
+
+                          </div>
+                        </td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de mis casos asignados -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+              <i class="fas fa-folder me-2 text-primary"></i>Mis Casos Asignados
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Caso #</th>
+                    <th>Nombre Completo</th>
+                    <th>CI</th>
+                    <th>Dirección</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Mi Tarea</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (casos.length === 0) { %>
+                    <tr>
+                      <td colspan="8" class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                        No tienes casos asignados
+                      </td>
+                    </tr>
+                  <% } else { %>
+                    <% casos.forEach(caso => { %>
+                      <tr>
+                        <td><strong><%= caso.numero_caso %></strong></td>
+                        <td><%= caso.nombre_completo %></td>
+                        <td><%= caso.ci %></td>
+                        <td><%= caso.direccion %></td>
+                        <td>
+                          <span class="badge bg-info"><%= caso.tipo_acusacion %></span>
+                        </td>
+                        <td>
+                          <% if (caso.estado === 'pendiente') { %>
+                            <span class="badge bg-warning text-dark">
+                              <i class="fas fa-clock me-1"></i>Pendiente
+                            </span>
+                          <% } else if (caso.estado === 'notificado') { %>
+                            <span class="badge bg-success">
+                              <i class="fas fa-check me-1"></i>Notificado
+                            </span>
+                          <% } else if (caso.estado === 'no_encontrado') { %>
+                            <span class="badge bg-warning text-dark">
+                              <i class="fas fa-exclamation-triangle me-1"></i>No Encontrado
+                            </span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <% if (caso.estado === 'pendiente') { %>
+                            <span class="badge bg-warning text-dark px-3 py-2">
+                              <i class="fas fa-hourglass-half me-1"></i>PENDIENTE
+                            </span>
+                          <% } else { %>
+                            <span class="badge bg-success px-3 py-2">
+                              <i class="fas fa-check-circle me-1"></i>REALIZADO
+                            </span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <button class="btn btn-sm btn-primary" onclick="seleccionarCaso(<%= caso.id %>, '<%= caso.numero_caso %>', '<%= caso.nombre_completo %>', '<%= caso.ci %>', '<%= caso.direccion %>', '<%= caso.tipo_acusacion %>')" data-bs-toggle="modal" data-bs-target="#nuevaNotificacionModal">
+                            <i class="fas fa-plus"></i> Notificar
+                          </button>
+                        </td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal: Nueva Notificación -->
+  <div class="modal fade" id="nuevaNotificacionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">
+            <i class="fas fa-plus-circle me-2"></i>Registrar Nueva Notificación
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form action="/notificaciones/crear" method="POST" enctype="multipart/form-data" onsubmit="return validarEnvio()">
+          <div class="modal-body">
+            
+            <!-- Caso seleccionado -->
+            <input type="hidden" id="caso_id" name="caso_id" required>
+            
+            <div class="alert alert-info" id="casoInfo" style="display:none;">
+              <strong>Caso seleccionado:</strong> <span id="casoDetalles"></span>
+            </div>
+
+            <!-- Pregunta Inicial -->
+            <div class="mb-4 text-center">
+              <label class="form-label fw-bold fs-5 mb-3">
+                <i class="fas fa-question-circle me-2 text-primary"></i>¿Se encontró a la persona en el domicilio?
+              </label>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <input type="radio" class="btn-check" name="persona_encontrada" id="personaSi" value="si" required onchange="mostrarFormularioEncontrada()">
+                  <label class="btn btn-outline-success w-100 py-4" for="personaSi">
+                    <i class="fas fa-user-check fa-3x d-block mb-3"></i>
+                    <strong class="fs-5">SÍ, Está Presente</strong>
+                  </label>
+                </div>
+                <div class="col-md-6">
+                  <input type="radio" class="btn-check" name="persona_encontrada" id="personaNo" value="no" onchange="mostrarFormularioNoEncontrada()">
+                  <label class="btn btn-outline-danger w-100 py-4" for="personaNo">
+                    <i class="fas fa-user-times fa-3x d-block mb-3"></i>
+                    <strong class="fs-5">NO, No Está</strong>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Campos cuando SÍ está presente -->
+            <div id="camposEncontrada" style="display:none;">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Hora</label>
+                  <input type="time" class="form-control" id="horaVisitaSi" readonly>
+                  <small class="text-muted">Se registra automáticamente</small>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Ubicación</label>
+                  <input type="text" class="form-control" id="ubicacionSi" name="ubicacion" readonly>
+                  <small class="text-muted" id="ubicacionStatusSi">Obteniendo ubicación...</small>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-bold">Observaciones</label>
+                  <textarea class="form-control" name="observaciones" rows="3" placeholder="Detalles de la notificación entregada..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Campos cuando NO está presente -->
+            <div id="camposNoEncontrada" style="display:none;">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Hora de la Visita</label>
+                  <input type="time" class="form-control" id="horaVisitaNo" readonly>
+                  <small class="text-muted">Se registra automáticamente</small>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Ubicación</label>
+                  <input type="text" class="form-control" id="ubicacionNo" name="ubicacion" readonly>
+                  <small class="text-muted" id="ubicacionStatusNo">Obteniendo ubicación...</small>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-bold">Foto de Evidencia</label>
+                  <input type="file" class="form-control" id="fotoNo" name="foto" accept="image/*" capture="environment">
+                  <small class="text-muted">Toma una foto del domicilio cerrado o ausencia</small>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-bold">Observaciones</label>
+                  <textarea class="form-control" name="observaciones" rows="3" placeholder="Detalles de la visita..."></textarea>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Motivo de Ausencia</label>
+                  <select class="form-select" name="motivo_ausencia">
+                    <option value="">Seleccionar...</option>
+                    <option value="No vive en el domicilio">No vive en el domicilio</option>
+                    <option value="Mudanza reciente">Mudanza reciente</option>
+                    <option value="Viaje">Viaje</option>
+                    <option value="Domicilio cerrado">Domicilio cerrado</option>
+                    <option value="Dirección incorrecta">Dirección incorrecta</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+                
+                <!-- Switches para activar/desactivar envío -->
+                <div class="col-12">
+                  <div class="card bg-light border-0">
+                    <div class="card-body">
+                      <h6 class="mb-3"><i class="fas fa-paper-plane me-2"></i>Opciones de Envío</h6>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviarWhatsApp" checked onchange="toggleWhatsApp()">
+                            <label class="form-check-label fw-bold" for="enviarWhatsApp">
+                              <i class="fab fa-whatsapp text-success me-1"></i>Enviar por WhatsApp
+                            </label>
+                          </div>
+                        </div>
+                        <div class="col-md-4">
+                          <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviarSMS" onchange="toggleSMS()">
+                            <label class="form-check-label fw-bold" for="enviarSMS">
+                              <i class="fas fa-sms text-info me-1"></i>Enviar por SMS
+                            </label>
+                          </div>
+                        </div>
+                        <div class="col-md-4">
+                          <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enviarEmail" onchange="toggleEmail()">
+                            <label class="form-check-label fw-bold" for="enviarEmail">
+                              <i class="fas fa-envelope text-danger me-1"></i>Enviar por Gmail
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Campos de WhatsApp -->
+                <div class="col-12" id="whatsappSection">
+                  <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                      <h6 class="mb-0"><i class="fab fa-whatsapp me-2"></i>Números de WhatsApp</h6>
+                    </div>
+                    <div class="card-body">
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">Número de Celular 1 *</label>
+                          <div class="input-group">
+                            <span class="input-group-text bg-primary text-white">+591</span>
+                            <input type="tel" class="form-control" id="celular1" name="celular1" placeholder="74229759" pattern="[67][0-9]{7}" maxlength="8">
+                            <button type="button" class="btn btn-outline-primary" id="btnVerificar1" onclick="verificarManualmente('celular1')" disabled>
+                              <i class="fas fa-check-circle"></i> Verificar
+                            </button>
+                          </div>
+                          <div id="celular1-error" class="text-danger small mt-1" style="display:none;"></div>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">Número de Celular 2</label>
+                          <div class="input-group">
+                            <span class="input-group-text bg-primary text-white">+591</span>
+                            <input type="tel" class="form-control" id="celular2" name="celular2" placeholder="75987654" pattern="[67][0-9]{7}" maxlength="8">
+                            <button type="button" class="btn btn-outline-primary" id="btnVerificar2" onclick="verificarManualmente('celular2')" disabled>
+                              <i class="fas fa-check-circle"></i> Verificar
+                            </button>
+                          </div>
+                          <div id="celular2-error" class="text-danger small mt-1" style="display:none;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Campos de SMS -->
+                <div class="col-12" id="smsSection" style="display:none;">
+                  <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                      <h6 class="mb-0"><i class="fas fa-sms me-2"></i>Número para SMS</h6>
+                    </div>
+                    <div class="card-body">
+                      <label class="form-label fw-bold">Celular para SMS (sin WhatsApp) 📲</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-success text-white">+591</span>
+                        <input type="tel" class="form-control" id="celular" name="celular" placeholder="74229759" pattern="[67][0-9]{7}" maxlength="8">
+                      </div>
+                      <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>Para personas sin WhatsApp (se envía SMS por Vonage)
+                      </small>
+                      <div id="celular-error" class="text-danger small mt-1" style="display:none;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Campos de Gmail -->
+                <div class="col-12" id="emailSection" style="display:none;">
+                  <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                      <h6 class="mb-0"><i class="fas fa-envelope me-2"></i>Correo Electrónico</h6>
+                    </div>
+                    <div class="card-body">
+                      <label class="form-label fw-bold">Email del Notificado 📧</label>
+                      <div class="input-group">
+                        <span class="input-group-text bg-danger text-white">
+                          <i class="fas fa-at"></i>
+                        </span>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="ejemplo@correo.com">
+                      </div>
+                      <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>Se enviará notificación judicial por correo electrónico
+                      </small>
+                      <div id="email-error" class="text-danger small mt-1" style="display:none;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i>Cancelar
+            </button>
+            <button type="submit" class="btn btn-success btn-lg">
+              <i class="fas fa-save me-2"></i>Guardar Registro
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Notificación -->
+  <div class="modal fade" id="editarNotificacionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-dark">
+          <h5 class="modal-title">
+            <i class="fas fa-edit me-2"></i>Editar Notificación
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form action="/notificaciones/editar" method="POST">
+          <div class="modal-body">
+            
+            <input type="hidden" id="edit_notif_id" name="id">
+            
+            <div class="alert alert-info">
+              <strong>Caso:</strong> <span id="edit_casoInfo"></span>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-bold">Estado de la Notificación</label>
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <input type="radio" class="btn-check" name="persona_encontrada" id="edit_personaSi" value="si">
+                    <label class="btn btn-outline-success w-100" for="edit_personaSi">
+                      <i class="fas fa-user-check me-2"></i>Encontrada
+                    </label>
+                  </div>
+                  <div class="col-md-6">
+                    <input type="radio" class="btn-check" name="persona_encontrada" id="edit_personaNo" value="no">
+                    <label class="btn btn-outline-danger w-100" for="edit_personaNo">
+                      <i class="fas fa-user-times me-2"></i>No Encontrada
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Celular 1 (WhatsApp)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-primary text-white">+591</span>
+                  <input type="tel" class="form-control" id="edit_celular1" name="celular1" pattern="[67][0-9]{7}" maxlength="8">
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Celular 2 (WhatsApp)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-primary text-white">+591</span>
+                  <input type="tel" class="form-control" id="edit_celular2" name="celular2" pattern="[67][0-9]{7}" maxlength="8">
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Celular para SMS</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-success text-white">+591</span>
+                  <input type="tel" class="form-control" id="edit_celular" name="celular" pattern="[67][0-9]{7}" maxlength="8">
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Observaciones</label>
+                <textarea class="form-control" id="edit_observaciones" name="observaciones" rows="3"></textarea>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Motivo de Ausencia</label>
+                <select class="form-select" id="edit_motivo" name="motivo_ausencia">
+                  <option value="">Seleccionar...</option>
+                  <option value="No vive en el domicilio">No vive en el domicilio</option>
+                  <option value="Mudanza reciente">Mudanza reciente</option>
+                  <option value="Viaje">Viaje</option>
+                  <option value="Domicilio cerrado">Domicilio cerrado</option>
+                  <option value="Dirección incorrecta">Dirección incorrecta</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i>Cancelar
+            </button>
+            <button type="submit" class="btn btn-warning">
+              <i class="fas fa-save me-2"></i>Actualizar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    function registrarHoraYUbicacion(tipoFormulario) {
+      const ahora = new Date();
+      const horas = String(ahora.getHours()).padStart(2, '0');
+      const minutos = String(ahora.getMinutes()).padStart(2, '0');
+      
+      const horaInput = tipoFormulario === 'si' ? 'horaVisitaSi' : 'horaVisitaNo';
+      const ubicacionInput = tipoFormulario === 'si' ? 'ubicacionSi' : 'ubicacionNo';
+      const ubicacionStatus = tipoFormulario === 'si' ? 'ubicacionStatusSi' : 'ubicacionStatusNo';
+      
+      document.getElementById(horaInput).value = `${horas}:${minutos}`;
+      
+      if (navigator.geolocation) {
+        document.getElementById(ubicacionStatus).textContent = 'Obteniendo ubicación...';
+        document.getElementById(ubicacionStatus).className = 'text-warning';
+        
+        navigator.geolocation.getCurrentPosition(
+          function(position) {
+            const lat = position.coords.latitude.toFixed(6);
+            const lon = position.coords.longitude.toFixed(6);
+            document.getElementById(ubicacionInput).value = `${lat}, ${lon}`;
+            document.getElementById(ubicacionStatus).textContent = '✓ Ubicación capturada';
+            document.getElementById(ubicacionStatus).className = 'text-success';
+          },
+          function(error) {
+            document.getElementById(ubicacionInput).value = 'No disponible';
+            document.getElementById(ubicacionStatus).textContent = '⚠ No se pudo obtener ubicación';
+            document.getElementById(ubicacionStatus).className = 'text-danger';
+          }
+        );
+      } else {
+        document.getElementById(ubicacionInput).value = 'No soportado';
+        document.getElementById(ubicacionStatus).textContent = '⚠ GPS no disponible';
+        document.getElementById(ubicacionStatus).className = 'text-muted';
+      }
+    }
+
+    function mostrarFormularioEncontrada() {
+      document.getElementById('camposEncontrada').style.display = 'block';
+      document.getElementById('camposNoEncontrada').style.display = 'none';
+      
+      // Limpiar el campo de hora del formulario oculto
+      document.getElementById('horaVisitaNo').value = '';
+      document.getElementById('horaVisitaNo').removeAttribute('name');
+      document.getElementById('horaVisitaSi').setAttribute('name', 'hora');
+      
+      registrarHoraYUbicacion('si');
+    }
+
+    function mostrarFormularioNoEncontrada() {
+      document.getElementById('camposEncontrada').style.display = 'none';
+      document.getElementById('camposNoEncontrada').style.display = 'block';
+      
+      // Limpiar el campo de hora del formulario oculto
+      document.getElementById('horaVisitaSi').value = '';
+      document.getElementById('horaVisitaSi').removeAttribute('name');
+      document.getElementById('horaVisitaNo').setAttribute('name', 'hora');
+      
+      registrarHoraYUbicacion('no');
+    }
+
+    function toggleWhatsApp() {
+      const checkbox = document.getElementById('enviarWhatsApp');
+      const section = document.getElementById('whatsappSection');
+      const celular1 = document.getElementById('celular1');
+      const celular2 = document.getElementById('celular2');
+      
+      if (checkbox.checked) {
+        section.style.display = 'block';
+        celular1.removeAttribute('disabled');
+        celular2.removeAttribute('disabled');
+      } else {
+        section.style.display = 'none';
+        celular1.setAttribute('disabled', 'true');
+        celular2.setAttribute('disabled', 'true');
+        celular1.value = '';
+        celular2.value = '';
+      }
+    }
+
+    function toggleSMS() {
+      const checkbox = document.getElementById('enviarSMS');
+      const section = document.getElementById('smsSection');
+      const celular = document.getElementById('celular');
+      
+      if (checkbox.checked) {
+        section.style.display = 'block';
+        celular.removeAttribute('disabled');
+      } else {
+        section.style.display = 'none';
+        celular.setAttribute('disabled', 'true');
+        celular.value = '';
+      }
+    }
+
+    function toggleEmail() {
+      const checkbox = document.getElementById('enviarEmail');
+      const section = document.getElementById('emailSection');
+      const email = document.getElementById('email');
+      
+      if (checkbox.checked) {
+        section.style.display = 'block';
+        email.removeAttribute('disabled');
+      } else {
+        section.style.display = 'none';
+        email.setAttribute('disabled', 'true');
+        email.value = '';
+      }
+    }
+
+    function validarEnvio() {
+      const personaEncontrada = document.querySelector('input[name="persona_encontrada"]:checked');
+      
+      // Si la persona fue encontrada, no necesita envío de mensajes
+      if (personaEncontrada && personaEncontrada.value === 'si') {
+        return true;
+      }
+      
+      // Si NO fue encontrada, verificar al menos un método activo
+      const whatsappActivo = document.getElementById('enviarWhatsApp').checked;
+      const smsActivo = document.getElementById('enviarSMS').checked;
+      const emailActivo = document.getElementById('enviarEmail').checked;
+      const celular1 = document.getElementById('celular1').value;
+      const celular2 = document.getElementById('celular2').value;
+      const celular = document.getElementById('celular').value;
+      const email = document.getElementById('email').value;
+      
+      // Verificar que al menos un método esté activo Y tenga datos
+      const tieneWhatsApp = whatsappActivo && (celular1 || celular2);
+      const tieneSMS = smsActivo && celular;
+      const tieneEmail = emailActivo && email;
+      
+      if (!tieneWhatsApp && !tieneSMS && !tieneEmail) {
+        alert('⚠️ Debe activar al menos un método de envío (WhatsApp, SMS o Email) y proporcionar los datos correspondientes.');
+        return false;
+      }
+      
+      return true;
+    }
+
+    function seleccionarCaso(id, numero, nombre, ci, direccion, tipo) {
+      document.getElementById('caso_id').value = id;
+      document.getElementById('casoInfo').style.display = 'block';
+      document.getElementById('casoDetalles').textContent = 
+        `${numero} - ${nombre} (CI: ${ci}) - ${tipo}`;
+    }
+
+    function editarNotificacion(id, numero, nombre, personaEncontrada, celular1, celular2, celular, email, observaciones, motivo) {
+      document.getElementById('edit_notif_id').value = id;
+      document.getElementById('edit_casoInfo').textContent = `${numero} - ${nombre}`;
+      
+      // Marcar el estado
+      if (personaEncontrada === 'si') {
+        document.getElementById('edit_personaSi').checked = true;
+      } else {
+        document.getElementById('edit_personaNo').checked = true;
+      }
+      
+      // Llenar los campos
+      document.getElementById('edit_celular1').value = celular1;
+      document.getElementById('edit_celular2').value = celular2;
+      document.getElementById('edit_celular').value = celular;
+      if (document.getElementById('edit_email')) {
+        document.getElementById('edit_email').value = email;
+      }
+      document.getElementById('edit_observaciones').value = observaciones;
+      document.getElementById('edit_motivo').value = motivo;
+    }
+
+    function validarCelularBolivia(numero) {
+      const regex = /^[67][0-9]{7}$/;
+      return regex.test(numero);
+    }
+
+    async function verificarNumeroEnWhatsApp(celular, inputId, errorDivId, mostrarAlerta = false) {
+      const errorDiv = document.getElementById(errorDivId);
+      const input = document.getElementById(inputId);
+      const btnNum = inputId === 'celular1' ? '1' : '2';
+      const btnVerificar = document.getElementById(`btnVerificar${btnNum}`);
+      
+      if (btnVerificar) {
+        btnVerificar.disabled = true;
+        btnVerificar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+      }
+      
+      errorDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Verificando en WhatsApp...';
+      errorDiv.className = 'text-info small mt-1';
+      errorDiv.style.display = 'block';
+      
+      try {
+        const response = await fetch('/api/verificar-whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ celular })
+        });
+        
+        const resultado = await response.json();
+        
+        if (resultado.exists === 'unknown' && resultado.formatted) {
+          errorDiv.innerHTML = '<i class="fas fa-info-circle me-1"></i>✓ Formato válido (8 dígitos, Bolivia)';
+          errorDiv.className = 'text-info small mt-1';
+          input.classList.remove('is-invalid');
+          input.classList.add('is-valid');
+          input.dataset.whatsappVerified = 'formatted';
+          
+          if (mostrarAlerta) {
+            alert('ℹ️ FORMATO VÁLIDO\n\nEl número 591' + celular + ' tiene un formato correcto para Bolivia.');
+          }
+        } else {
+          const mensajeError = resultado.error || 'Este número NO está en WhatsApp';
+          errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>⚠ ' + mensajeError;
+          errorDiv.className = 'text-warning small mt-1';
+          input.classList.remove('is-valid');
+          input.classList.add('is-invalid');
+          input.dataset.whatsappVerified = 'false';
+        }
+      } catch (error) {
+        console.error('Error en verificación:', error);
+        errorDiv.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i>Error de conexión';
+        errorDiv.className = 'text-danger small mt-1';
+      }
+      
+      if (btnVerificar) {
+        btnVerificar.disabled = false;
+        btnVerificar.innerHTML = '<i class="fas fa-check-circle"></i> Verificar';
+      }
+    }
+
+    function verificarManualmente(inputId) {
+      const input = document.getElementById(inputId);
+      const celular = input.value;
+      const errorDivId = inputId + '-error';
+      
+      if (!validarCelularBolivia(celular)) {
+        alert('⚠️ Número inválido\n\nEl número debe tener 8 dígitos y empezar con 6 o 7.');
+        return;
+      }
+      
+      verificarNumeroEnWhatsApp(celular, inputId, errorDivId, true);
+    }
+
+    let timeout1 = null;
+    document.getElementById('celular1').addEventListener('input', function(e) {
+      const valor = e.target.value;
+      const errorDiv = document.getElementById('celular1-error');
+      const btnVerificar = document.getElementById('btnVerificar1');
+      
+      if (timeout1) clearTimeout(timeout1);
+      
+      if (valor.length === 8) {
+        if (!validarCelularBolivia(valor)) {
+          errorDiv.textContent = '⚠ El número debe empezar con 6 o 7';
+          errorDiv.className = 'text-danger small mt-1';
+          errorDiv.style.display = 'block';
+          e.target.classList.add('is-invalid');
+          btnVerificar.disabled = true;
+        } else {
+          btnVerificar.disabled = false;
+          timeout1 = setTimeout(() => {
+            verificarNumeroEnWhatsApp(valor, 'celular1', 'celular1-error', false);
+          }, 2000);
+        }
+      } else {
+        errorDiv.style.display = 'none';
+        e.target.classList.remove('is-invalid', 'is-valid');
+        btnVerificar.disabled = true;
+      }
+    });
+
+    let timeout2 = null;
+    document.getElementById('celular2').addEventListener('input', function(e) {
+      const valor = e.target.value;
+      const errorDiv = document.getElementById('celular2-error');
+      const btnVerificar = document.getElementById('btnVerificar2');
+      
+      if (timeout2) clearTimeout(timeout2);
+      
+      if (valor.length > 0) {
+        if (valor.length === 8 && !validarCelularBolivia(valor)) {
+          errorDiv.textContent = '⚠ El número debe empezar con 6 o 7';
+          errorDiv.className = 'text-danger small mt-1';
+          errorDiv.style.display = 'block';
+          e.target.classList.add('is-invalid');
+          btnVerificar.disabled = true;
+        } else if (valor.length === 8) {
+          btnVerificar.disabled = false;
+          timeout2 = setTimeout(() => {
+            verificarNumeroEnWhatsApp(valor, 'celular2', 'celular2-error', false);
+          }, 2000);
+        } else {
+          errorDiv.style.display = 'none';
+          e.target.classList.remove('is-invalid', 'is-valid');
+          btnVerificar.disabled = true;
+        }
+      } else {
+        errorDiv.style.display = 'none';
+        e.target.classList.remove('is-invalid', 'is-valid');
+        btnVerificar.disabled = true;
+      }
+    });
+
+    // Auto-verificación de estados de WhatsApp
+    async function autoVerificarEstadosWhatsApp() {
+      const statusDiv = document.getElementById('auto-verificacion-status');
+      
+      try {
+        if (statusDiv) {
+          statusDiv.innerHTML = '<i class="fas fa-sync-alt fa-spin me-1"></i>Verificando estados...';
+          statusDiv.className = 'text-primary small';
+        }
+        
+        const response = await fetch('/whatsapp/verificar-estados-pendientes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        const resultado = await response.json();
+        
+        if (resultado.success && resultado.actualizados > 0) {
+          console.log(`✅ Auto-verificación: ${resultado.actualizados} estados actualizados`);
+          
+          if (statusDiv) {
+            statusDiv.innerHTML = `<i class="fas fa-check-circle me-1"></i>${resultado.actualizados} estado(s) actualizado(s)`;
+            statusDiv.className = 'text-success small';
+          }
+          
+          // Recargar la página para mostrar los nuevos estados
+          setTimeout(() => location.reload(), 1000);
+        } else {
+          console.log(`✓ Auto-verificación completada: ${resultado.verificados} mensajes, ${resultado.actualizados} actualizados`);
+          
+          if (statusDiv) {
+            const ahora = new Date();
+            const hora = ahora.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
+            statusDiv.innerHTML = `<i class="fas fa-check me-1"></i>Última verificación: ${hora}`;
+            statusDiv.className = 'text-muted small';
+          }
+        }
+        
+      } catch (error) {
+        console.error('Error en auto-verificación:', error);
+        
+        if (statusDiv) {
+          statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Error en verificación';
+          statusDiv.className = 'text-danger small';
+        }
+      }
+    }
+
+    // Ejecutar verificación al cargar la página
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('🔄 Iniciando auto-verificación de WhatsApp...');
+      
+      // Primera verificación al cargar
+      setTimeout(() => autoVerificarEstadosWhatsApp(), 2000);
+      
+      // Repetir cada 30 segundos
+      setInterval(autoVerificarEstadosWhatsApp, 30000);
+    });
+
+    // Actualizar un badge específico sin recargar toda la página
+    function actualizarBadgeWhatsApp(notificacionId, estado, descripcion) {
+      const statusDiv = document.getElementById(`whatsapp-status-${notificacionId}`);
+      if (!statusDiv) return;
+      
+      let badgeClass = '';
+      let badgeText = '';
+      let emoji = '';
+      let tooltip = descripcion || '';
+      
+      switch(estado) {
+        case 'leido':
+          badgeClass = 'bg-primary';
+          emoji = '🔵';
+          badgeText = 'Leído ✓✓';
+          tooltip = 'El destinatario vio el mensaje';
+          break;
+        case 'entregado':
+          badgeClass = 'bg-success';
+          emoji = '🟢';
+          badgeText = 'Entregado ✓';
+          tooltip = 'Mensaje entregado - El destinatario tiene megas';
+          break;
+        case 'enviado':
+          badgeClass = 'bg-warning text-dark';
+          emoji = '🟡';
+          badgeText = 'Sin megas';
+          tooltip = 'Enviado pero sin confirmar entrega - Puede que no tenga megas';
+          break;
+        case 'sin_confirmar':
+          badgeClass = 'bg-secondary';
+          emoji = '🔴';
+          badgeText = 'Sin confirmar';
+          tooltip = 'Aún no se ha verificado el estado';
+          break;
+        default:
+          badgeClass = 'bg-danger';
+          emoji = '';
+          badgeText = 'Error';
+          tooltip = 'Error al enviar';
+      }
+      
+      statusDiv.innerHTML = `
+        <span class="badge ${badgeClass}" title="${tooltip}">
+          <i class="fab fa-whatsapp me-1"></i>${emoji} ${badgeText}
+        </span>
+      `;
+    }
+
+    // Marcar mensaje como entregado (manualmente)
+    async function marcarComoEntregado(notificacionId) {
+      if (!confirm('¿Confirmas que el mensaje fue ENTREGADO al destinatario?')) return;
+      
+      try {
+        const response = await fetch('/whatsapp/marcar-estado-manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            notificacionId: notificacionId,
+            estado: 'entregado'
+          })
+        });
+        
+        const resultado = await response.json();
+        
+        if (resultado.success) {
+          location.reload();
+        } else {
+          alert('Error al actualizar estado: ' + resultado.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al actualizar el estado');
+      }
+    }
+
+    // Marcar mensaje como leído (manualmente)
+    async function marcarComoLeido(notificacionId) {
+      if (!confirm('¿Confirmas que el mensaje fue LEÍDO por el destinatario?\n(Por ejemplo: te llamó y lo mencionó)')) return;
+      
+      try {
+        const response = await fetch('/whatsapp/marcar-estado-manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            notificacionId: notificacionId,
+            estado: 'leido'
+          })
+        });
+        
+        const resultado = await response.json();
+        
+        if (resultado.success) {
+          location.reload();
+        } else {
+          alert('Error al actualizar estado: ' + resultado.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al actualizar el estado');
+      }
+    }
+
+    // Marcar email como leído (manualmente)
+    async function marcarEmailComoLeido(notificacionId) {
+      if (!confirm('¿Confirmas que el EMAIL fue LEÍDO por el destinatario?\n(Por ejemplo: te respondió el email)')) return;
+      
+      try {
+        const response = await fetch('/email/marcar-como-leido', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            notificacionId: notificacionId
+          })
+        });
+        
+        const resultado = await response.json();
+        
+        if (resultado.success) {
+          location.reload();
+        } else {
+          alert('Error al actualizar estado: ' + resultado.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al actualizar el estado');
+      }
+    }
+  </script>
+  
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Node modules
+node_modules/
+
+# Environment variables (IMPORTANTE: No subir credenciales)
+config/.env
+
+# Database files (opcional - puedes subirlas si quieres conservar los datos)
+# bd_web/*.db
+
+# Session store
+bd_web/0_sessions.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Uploads (opcional - archivos subidos por usuarios)
+# public/uploads/*
+# !public/uploads/.gitkeep

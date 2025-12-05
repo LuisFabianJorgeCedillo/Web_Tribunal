@@ -1,0 +1,30 @@
+{
+  "name": "web-tribunal",
+  "version": "1.0.0",
+  "description": "Sistema de gestión de notificaciones para Tribunal Departamental",
+  "main": "src/0_server.js",
+  "scripts": {
+    "start": "node src/0_server.js",
+    "dev": "nodemon src/0_server.js"
+  },
+  "keywords": [
+    "tribunal",
+    "notificaciones",
+    "express"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vonage/server-sdk": "^3.25.1",
+    "bcrypt": "^5.1.1",
+    "connect-sqlite3": "^0.9.13",
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "multer": "^2.0.2",
+    "nodemailer": "^7.0.11",
+    "sqlite3": "^5.1.6",
+    "twilio": "^5.10.6"
+  }
+}
